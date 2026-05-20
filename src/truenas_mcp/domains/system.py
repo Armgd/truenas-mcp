@@ -3,9 +3,15 @@ from __future__ import annotations
 from typing import Any
 
 from fastmcp import Context, FastMCP
+from pydantic import BaseModel, ConfigDict
 
 from .._inputs import QueryInput
-from .._tool import call_tool, query_tool
+from .._tool import call_job_tool, call_tool, query_tool
+
+
+class ServiceInput(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    service: str
 
 
 def register(mcp: FastMCP, *, allow_write: bool) -> None:
@@ -61,4 +67,18 @@ def _register_read(mcp: FastMCP) -> None:
 
 
 def _register_write(mcp: FastMCP) -> None:
-    pass
+
+    @mcp.tool
+    async def start_service(input: ServiceInput, ctx: Context) -> Any:
+        """Start a TrueNAS service (e.g. 'ssh', 'smb'). Runs as a job."""
+        return await call_job_tool(ctx, "service.start", [input.service])
+
+    @mcp.tool
+    async def stop_service(input: ServiceInput, ctx: Context) -> Any:
+        """Stop a TrueNAS service. Runs as a job."""
+        return await call_job_tool(ctx, "service.stop", [input.service])
+
+    @mcp.tool
+    async def restart_service(input: ServiceInput, ctx: Context) -> Any:
+        """Restart a TrueNAS service. Runs as a job."""
+        return await call_job_tool(ctx, "service.restart", [input.service])

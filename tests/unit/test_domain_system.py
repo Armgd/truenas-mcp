@@ -105,3 +105,33 @@ async def test_list_certificates(mcp_and_client) -> None:
     client.responses["certificate.query"] = []
     out = await _invoke(mcp, client, "list_certificates", {"input": {}})
     assert out == []
+
+
+@pytest.mark.asyncio
+async def test_service_controls_hidden_when_allow_write_false(mcp_and_client) -> None:
+    mcp, _ = mcp_and_client
+    system.register(mcp, allow_write=False)
+    async with Client(mcp) as c:
+        names = {t.name for t in await c.list_tools()}
+    for n in ("start_service", "stop_service", "restart_service"):
+        assert n not in names
+
+
+@pytest.mark.parametrize("tool,method", [
+    ("start_service", "service.start"),
+    ("stop_service", "service.stop"),
+    ("restart_service", "service.restart"),
+])
+@pytest.mark.asyncio
+async def test_service_control_runs_as_job(mcp_and_client, tool, method) -> None:
+    mcp, client = mcp_and_client
+    system.register(mcp, allow_write=True)
+
+    async def fake_call_job(m, p=None, **_):
+        client.calls.append(("JOB:" + m, p))
+        return True
+    client.call_job = fake_call_job  # type: ignore[attr-defined]
+
+    async with Client(mcp) as c:
+        await c.call_tool(tool, {"input": {"service": "ssh"}})
+    assert client.calls[-1] == ("JOB:" + method, ["ssh"])
