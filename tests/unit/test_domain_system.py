@@ -67,3 +67,41 @@ async def test_get_update_status(mcp_and_client) -> None:
     client.responses["update.status"] = {"status": "REBOOT_REQUIRED"}
     out = await _invoke(mcp, client, "get_update_status", {})
     assert out == {"status": "REBOOT_REQUIRED"}
+
+
+@pytest.mark.asyncio
+async def test_list_services_passes_filters_and_options(mcp_and_client) -> None:
+    mcp, client = mcp_and_client
+    system.register(mcp, allow_write=False)
+    client.responses["service.query"] = [{"service": "ssh", "state": "RUNNING"}]
+    out = await _invoke(mcp, client, "list_services", {"input": {
+        "filters": [{"field": "service", "op": "=", "value": "ssh"}],
+        "options": {"limit": 10},
+    }})
+    assert out == [{"service": "ssh", "state": "RUNNING"}]
+    method, params = client.calls[-1]
+    assert method == "service.query"
+    filters, options = params
+    assert filters == [["service", "=", "ssh"]]
+    assert options == {"limit": 10}
+
+
+@pytest.mark.asyncio
+async def test_list_users_defaults(mcp_and_client) -> None:
+    mcp, client = mcp_and_client
+    system.register(mcp, allow_write=False)
+    client.responses["user.query"] = [{"username": "root"}]
+    out = await _invoke(mcp, client, "list_users", {"input": {}})
+    assert out == [{"username": "root"}]
+    method, params = client.calls[-1]
+    assert method == "user.query"
+    assert params == [[], {}]
+
+
+@pytest.mark.asyncio
+async def test_list_certificates(mcp_and_client) -> None:
+    mcp, client = mcp_and_client
+    system.register(mcp, allow_write=False)
+    client.responses["certificate.query"] = []
+    out = await _invoke(mcp, client, "list_certificates", {"input": {}})
+    assert out == []
