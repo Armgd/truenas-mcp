@@ -17,7 +17,7 @@ log = structlog.get_logger(__name__)
 
 @asynccontextmanager
 async def lifespan(_app: FastMCP) -> AsyncIterator[dict[str, Any]]:
-    settings = Settings()  # type: ignore[call-arg]
+    settings = Settings()
     client = TrueNASClient(
         url=settings.url,
         api_key=settings.api_key.get_secret_value(),
@@ -32,7 +32,7 @@ async def lifespan(_app: FastMCP) -> AsyncIterator[dict[str, Any]]:
 
 
 def build_server() -> FastMCP:
-    settings = Settings()  # type: ignore[call-arg]
+    settings = Settings()
     mcp = FastMCP("truenas", lifespan=lifespan)
     storage.register(mcp, allow_write=settings.allow_write)
     sharing.register(mcp, allow_write=settings.allow_write)
@@ -46,7 +46,7 @@ def run_stdio() -> None:
 
 
 def run_http() -> None:
-    settings = Settings()  # type: ignore[call-arg]
+    settings = Settings()
     build_server().run(
         transport=settings.mcp_transport,
         host=settings.mcp_host,
