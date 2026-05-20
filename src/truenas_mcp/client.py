@@ -46,7 +46,7 @@ class TrueNASClient:
         self._ws = await connect(self.url, ssl=ssl_ctx)
         self._reader_task = asyncio.create_task(self._reader())
         try:
-            await self.call("auth.login_with_api_key", [self.username, self._api_key])
+            await self.call("auth.login_with_api_key", [self._api_key])
         except Exception:
             await self.close()
             raise
@@ -114,7 +114,7 @@ class TrueNASClient:
                 self._ws = await connect(self.url, ssl=ssl_ctx)
                 self._reader_task = asyncio.create_task(self._reader())
                 await self.call(
-                    "auth.login_with_api_key", [self.username, self._api_key], _allow_retry=False
+                    "auth.login_with_api_key", [self._api_key], _allow_retry=False
                 )
                 return
             except Exception as exc:

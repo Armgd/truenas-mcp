@@ -42,7 +42,7 @@ def build_server() -> FastMCP:
 
 
 def run_stdio() -> None:
-    build_server().run(transport="stdio")
+    build_server().run(transport="stdio", show_banner=False)
 
 
 def run_http() -> None:
@@ -51,4 +51,5 @@ def run_http() -> None:
         transport=settings.mcp_transport,
         host=settings.mcp_host,
         port=settings.mcp_port,
+        show_banner=False,
     )

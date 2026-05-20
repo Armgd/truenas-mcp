@@ -10,7 +10,7 @@ async def test_connect_authenticates_with_api_key(fake_nas) -> None:
     client = TrueNASClient(fake_nas.url, api_key="secret", username="admin", verify_tls=False)
     await client.connect()
     try:
-        assert fake_nas.calls == [("auth.login_with_api_key", ["admin", "secret"])]
+        assert fake_nas.calls == [("auth.login_with_api_key", ["secret"])]
     finally:
         await client.close()
 
