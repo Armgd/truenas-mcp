@@ -16,4 +16,3 @@ build/
 # Vendored TrueNAS API reference (download separately)
 truenas-v*-docs/
 truenas-v*-docs.zip
-uv.lock
