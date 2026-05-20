@@ -8,7 +8,8 @@ from .errors import AuthError, JobError, NotFoundError, TrueNASError, Validation
 
 
 class _CtxLike(Protocol):
-    lifespan_context: dict[str, Any]
+    @property
+    def lifespan_context(self) -> Any: ...
 
 
 class _ClientLike(Protocol):
