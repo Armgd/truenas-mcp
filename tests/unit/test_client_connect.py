@@ -7,8 +7,7 @@ from truenas_mcp.errors import AuthError
 @pytest.mark.asyncio
 async def test_connect_authenticates_with_api_key(fake_nas) -> None:
     fake_nas.respond("auth.login_with_api_key", True)
-    client = TrueNASClient(fake_nas.url, api_key="secret", username="admin",
-                           verify_tls=False)
+    client = TrueNASClient(fake_nas.url, api_key="secret", username="admin", verify_tls=False)
     await client.connect()
     try:
         assert fake_nas.calls == [("auth.login_with_api_key", ["admin", "secret"])]

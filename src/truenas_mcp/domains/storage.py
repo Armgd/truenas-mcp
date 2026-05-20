@@ -21,20 +21,17 @@ class GetDatasetInput(BaseModel):
 
 
 class ListDatasetsInput(QueryInput):
-    pool: str | None = Field(default=None,
-                             description="Optional pool to scope the listing.")
+    pool: str | None = Field(default=None, description="Optional pool to scope the listing.")
 
 
 class ListSnapshotsInput(QueryInput):
-    dataset: str | None = Field(default=None,
-                                description="Optional dataset path to scope.")
+    dataset: str | None = Field(default=None, description="Optional dataset path to scope.")
 
 
 class CreateDatasetInput(BaseModel):
     model_config = ConfigDict(frozen=True)
     pool: str
-    name: str = Field(description="Dataset name under the pool, e.g. 'foo' "
-                                   "or 'foo/bar'.")
+    name: str = Field(description="Dataset name under the pool, e.g. 'foo' or 'foo/bar'.")
     quota_bytes: int | None = Field(default=None, ge=0)
     refquota_bytes: int | None = Field(default=None, ge=0)
 
@@ -71,15 +68,15 @@ def register(mcp: FastMCP, *, allow_write: bool) -> None:
 
 def _register_read(mcp: FastMCP) -> None:
 
-    async def _query(ctx: Context, method: str,
-                     filters: list[Any], opts: dict[str, Any]) -> Any:
+    async def _query(ctx: Context, method: str, filters: list[Any], opts: dict[str, Any]) -> Any:
         return await query_tool(ctx, method, filters, opts)
 
     @mcp.tool
     async def list_pools(input: QueryInput, ctx: Context) -> list[dict[str, Any]]:
         """List ZFS pools."""
         result: list[dict[str, Any]] = await _query(
-            ctx, "pool.query",
+            ctx,
+            "pool.query",
             [f.to_truenas() for f in input.filters],
             input.options.to_truenas(),
         )
@@ -89,13 +86,13 @@ def _register_read(mcp: FastMCP) -> None:
     async def get_pool(input: GetPoolInput, ctx: Context) -> dict[str, Any]:
         """Get a pool by id (int) or name (str)."""
         if isinstance(input.id_or_name, int):
-            result: dict[str, Any] = await call_tool(
-                ctx, "pool.get_instance", [input.id_or_name]
-            )
+            result: dict[str, Any] = await call_tool(ctx, "pool.get_instance", [input.id_or_name])
             return result
         results = await query_tool(
-            ctx, "pool.query",
-            [["name", "=", input.id_or_name]], {"limit": 1},
+            ctx,
+            "pool.query",
+            [["name", "=", input.id_or_name]],
+            {"limit": 1},
         )
         if not results:
             raise ToolError(f"Pool '{input.id_or_name}' not found")
@@ -103,9 +100,7 @@ def _register_read(mcp: FastMCP) -> None:
         return first
 
     @mcp.tool
-    async def list_datasets(
-        input: ListDatasetsInput, ctx: Context
-    ) -> list[dict[str, Any]]:
+    async def list_datasets(input: ListDatasetsInput, ctx: Context) -> list[dict[str, Any]]:
         """List datasets, optionally scoped to a pool."""
         filters = [f.to_truenas() for f in input.filters]
         if input.pool:
@@ -118,15 +113,11 @@ def _register_read(mcp: FastMCP) -> None:
     @mcp.tool
     async def get_dataset(input: GetDatasetInput, ctx: Context) -> dict[str, Any]:
         """Get a dataset by path."""
-        result: dict[str, Any] = await call_tool(
-            ctx, "pool.dataset.get_instance", [input.path]
-        )
+        result: dict[str, Any] = await call_tool(ctx, "pool.dataset.get_instance", [input.path])
         return result
 
     @mcp.tool
-    async def list_snapshots(
-        input: ListSnapshotsInput, ctx: Context
-    ) -> list[dict[str, Any]]:
+    async def list_snapshots(input: ListSnapshotsInput, ctx: Context) -> list[dict[str, Any]]:
         """List snapshots, optionally scoped to a dataset."""
         filters = [f.to_truenas() for f in input.filters]
         if input.dataset:
@@ -137,12 +128,11 @@ def _register_read(mcp: FastMCP) -> None:
         return result
 
     @mcp.tool
-    async def list_replication_tasks(
-        input: QueryInput, ctx: Context
-    ) -> list[dict[str, Any]]:
+    async def list_replication_tasks(input: QueryInput, ctx: Context) -> list[dict[str, Any]]:
         """List replication tasks."""
         result: list[dict[str, Any]] = await _query(
-            ctx, "replication.query",
+            ctx,
+            "replication.query",
             [f.to_truenas() for f in input.filters],
             input.options.to_truenas(),
         )
@@ -152,7 +142,8 @@ def _register_read(mcp: FastMCP) -> None:
     async def list_disks(input: QueryInput, ctx: Context) -> list[dict[str, Any]]:
         """List physical disks."""
         result: list[dict[str, Any]] = await _query(
-            ctx, "disk.query",
+            ctx,
+            "disk.query",
             [f.to_truenas() for f in input.filters],
             input.options.to_truenas(),
         )
@@ -162,18 +153,14 @@ def _register_read(mcp: FastMCP) -> None:
 def _register_write(mcp: FastMCP) -> None:
 
     @mcp.tool
-    async def create_dataset(
-        input: CreateDatasetInput, ctx: Context
-    ) -> dict[str, Any]:
+    async def create_dataset(input: CreateDatasetInput, ctx: Context) -> dict[str, Any]:
         """Create a dataset. Destructive: does not check for existing data."""
         payload: dict[str, Any] = {"name": f"{input.pool}/{input.name}"}
         if input.quota_bytes is not None:
             payload["quota"] = input.quota_bytes
         if input.refquota_bytes is not None:
             payload["refquota"] = input.refquota_bytes
-        result: dict[str, Any] = await call_tool(
-            ctx, "pool.dataset.create", [payload]
-        )
+        result: dict[str, Any] = await call_tool(ctx, "pool.dataset.create", [payload])
         return result
 
     @mcp.tool
@@ -190,16 +177,12 @@ def _register_write(mcp: FastMCP) -> None:
         return await call_job_tool(ctx, "pool.dataset.delete", params)
 
     @mcp.tool
-    async def create_snapshot(
-        input: CreateSnapshotInput, ctx: Context
-    ) -> dict[str, Any]:
+    async def create_snapshot(input: CreateSnapshotInput, ctx: Context) -> dict[str, Any]:
         """Create a ZFS snapshot."""
         payload: dict[str, Any] = {"dataset": input.dataset, "name": input.name}
         if input.recursive:
             payload["recursive"] = True
-        result: dict[str, Any] = await call_tool(
-            ctx, "pool.snapshot.create", [payload]
-        )
+        result: dict[str, Any] = await call_tool(ctx, "pool.snapshot.create", [payload])
         return result
 
     @mcp.tool

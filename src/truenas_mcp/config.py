@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     verify_tls: bool = True
 
     mcp_transport: Literal["streamable-http", "sse"] = "streamable-http"
-    mcp_host: str = "0.0.0.0"
+    mcp_host: str = "0.0.0.0"  # noqa: S104
     mcp_port: int = Field(default=8000, ge=1, le=65535)
 
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"

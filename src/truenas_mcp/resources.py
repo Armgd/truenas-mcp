@@ -21,6 +21,5 @@ def register(mcp: FastMCP) -> None:
 
     @mcp.resource("truenas://datasets/{pool}")
     async def datasets(pool: str, ctx: Context) -> str:
-        out = await query_tool(ctx, "pool.dataset.query",
-                               [["pool", "=", pool]], {})
+        out = await query_tool(ctx, "pool.dataset.query", [["pool", "=", pool]], {})
         return json.dumps(out, default=str)

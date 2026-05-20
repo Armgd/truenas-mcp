@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import itertools
 import json
 import ssl
@@ -45,8 +46,7 @@ class TrueNASClient:
         self._ws = await connect(self.url, ssl=ssl_ctx)
         self._reader_task = asyncio.create_task(self._reader())
         try:
-            await self.call("auth.login_with_api_key",
-                            [self.username, self._api_key])
+            await self.call("auth.login_with_api_key", [self.username, self._api_key])
         except Exception:
             await self.close()
             raise
@@ -55,16 +55,12 @@ class TrueNASClient:
         self._closing = True
         if self._reader_task:
             self._reader_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError, Exception):
                 await self._reader_task
-            except (asyncio.CancelledError, Exception):
-                pass
             self._reader_task = None
         if self._ws:
-            try:
+            with contextlib.suppress(Exception):
                 await self._ws.close()
-            except Exception:
-                pass
             self._ws = None
         for fut in self._pending.values():
             if not fut.done():
@@ -87,9 +83,10 @@ class TrueNASClient:
                 if "error" in msg:
                     err = msg["error"]
                     fut.set_exception(
-                        from_jsonrpc_error(err.get("code", 0),
-                                           err.get("message", ""),
-                                           err.get("data")))
+                        from_jsonrpc_error(
+                            err.get("code", 0), err.get("message", ""), err.get("data")
+                        )
+                    )
                 else:
                     fut.set_result(msg.get("result"))
         except websockets.ConnectionClosed:
@@ -100,10 +97,8 @@ class TrueNASClient:
     async def _reconnect(self) -> None:
         if self._reader_task:
             self._reader_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError, Exception):
                 await self._reader_task
-            except Exception:
-                pass
             self._reader_task = None
         self._ws = None
         delay = 1.0
@@ -118,9 +113,9 @@ class TrueNASClient:
                         ssl_ctx.verify_mode = ssl.CERT_NONE
                 self._ws = await connect(self.url, ssl=ssl_ctx)
                 self._reader_task = asyncio.create_task(self._reader())
-                await self.call("auth.login_with_api_key",
-                                [self.username, self._api_key],
-                                _allow_retry=False)
+                await self.call(
+                    "auth.login_with_api_key", [self.username, self._api_key], _allow_retry=False
+                )
                 return
             except Exception as exc:
                 last = exc
@@ -133,7 +128,7 @@ class TrueNASClient:
         method: str,
         params: list[Any] | dict[str, Any] | None = None,
         *,
-        timeout: float = 30.0,
+        timeout: float = 30.0,  # noqa: ASYNC109
         _allow_retry: bool = True,
     ) -> Any:
         if self._ws is None or self._ws.state.name != "OPEN":
@@ -155,9 +150,8 @@ class TrueNASClient:
             if not _allow_retry or self._closing:
                 raise TransportError(f"call failed: {exc}") from exc
             await self._reconnect()
-            return await self.call(method, params, timeout=timeout,
-                                   _allow_retry=False)
-        except asyncio.TimeoutError as exc:
+            return await self.call(method, params, timeout=timeout, _allow_retry=False)
+        except TimeoutError as exc:
             self._pending.pop(rid, None)
             raise TransportError(f"timeout calling {method}") from exc
 
@@ -172,14 +166,14 @@ class TrueNASClient:
         if not isinstance(first, int):
             return first
         result = await self.call(
-            "core.job_wait", [first, job_timeout],
+            "core.job_wait",
+            [first, job_timeout],
             timeout=job_timeout + 10,
         )
         state = result.get("state") if isinstance(result, dict) else None
         if state != "SUCCESS":
             err = (result or {}).get("error") or (result or {}).get("exc_info") or result
-            raise JobError(f"job {method} ended in state {state}: {err}",
-                           data=result)
+            raise JobError(f"job {method} ended in state {state}: {err}", data=result)
         return result.get("result")
 
     async def query(

@@ -42,7 +42,8 @@ def _register_read(mcp: FastMCP) -> None:
 
     async def _q(ctx: Context, method: str, input: QueryInput) -> list[dict[str, Any]]:
         result: list[dict[str, Any]] = await query_tool(
-            ctx, method,
+            ctx,
+            method,
             [f.to_truenas() for f in input.filters],
             input.options.to_truenas(),
         )
@@ -59,9 +60,7 @@ def _register_read(mcp: FastMCP) -> None:
         return await _q(ctx, "user.query", input)
 
     @mcp.tool
-    async def list_certificates(
-        input: QueryInput, ctx: Context
-    ) -> list[dict[str, Any]]:
+    async def list_certificates(input: QueryInput, ctx: Context) -> list[dict[str, Any]]:
         """List certificates."""
         return await _q(ctx, "certificate.query", input)
 

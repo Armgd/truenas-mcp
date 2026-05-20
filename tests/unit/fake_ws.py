@@ -29,6 +29,7 @@ class FakeTrueNAS:
     def error(self, method: str, code: int, message: str) -> None:
         async def _raise(_params: Any) -> Any:
             raise _RpcError(code, message)
+
         self.on(method, _raise)
 
     @property

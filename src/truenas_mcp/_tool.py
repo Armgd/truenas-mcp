@@ -13,17 +13,17 @@ class _CtxLike(Protocol):
 
 
 class _ClientLike(Protocol):
-    async def call(self, method: str,
-                   params: list[Any] | dict[str, Any] | None = ...,
-                   **kwargs: Any) -> Any: ...
+    async def call(
+        self, method: str, params: list[Any] | dict[str, Any] | None = ..., **kwargs: Any
+    ) -> Any: ...
 
-    async def call_job(self, method: str,
-                       params: list[Any] | dict[str, Any] | None = ...,
-                       **kwargs: Any) -> Any: ...
+    async def call_job(
+        self, method: str, params: list[Any] | dict[str, Any] | None = ..., **kwargs: Any
+    ) -> Any: ...
 
-    async def query(self, method: str,
-                    filters: list[Any] | None = ...,
-                    options: dict[str, Any] | None = ...) -> Any: ...
+    async def query(
+        self, method: str, filters: list[Any] | None = ..., options: dict[str, Any] | None = ...
+    ) -> Any: ...
 
 
 def get_client(ctx: _CtxLike) -> _ClientLike:

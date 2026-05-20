@@ -77,7 +77,7 @@ async def test_list_datasets_optional_pool_filter(mcp_and_client) -> None:
     storage.register(mcp, allow_write=False)
     client.responses["pool.dataset.query"] = []
     await _invoke(mcp, "list_datasets", {"input": {"pool": "tank"}})
-    method, params = client.calls[-1]
+    _, params = client.calls[-1]
     filters, _ = params
     assert filters == [["pool", "=", "tank"]]
 
@@ -98,7 +98,7 @@ async def test_list_snapshots(mcp_and_client) -> None:
     storage.register(mcp, allow_write=False)
     client.responses["pool.snapshot.query"] = []
     await _invoke(mcp, "list_snapshots", {"input": {"dataset": "tank/foo"}})
-    method, params = client.calls[-1]
+    _, params = client.calls[-1]
     filters, _ = params
     assert filters == [["dataset", "=", "tank/foo"]]
 
@@ -136,8 +136,7 @@ async def test_create_dataset_sync(mcp_and_client) -> None:
     mcp, client = mcp_and_client
     storage.register(mcp, allow_write=True)
     client.responses["pool.dataset.create"] = {"id": "tank/foo"}
-    out = await _invoke(mcp, "create_dataset",
-                        {"input": {"pool": "tank", "name": "foo"}})
+    out = await _invoke(mcp, "create_dataset", {"input": {"pool": "tank", "name": "foo"}})
     assert out == {"id": "tank/foo"}
     method, params = client.calls[-1]
     assert method == "pool.dataset.create"
@@ -149,8 +148,9 @@ async def test_create_dataset_passes_quota(mcp_and_client) -> None:
     mcp, client = mcp_and_client
     storage.register(mcp, allow_write=True)
     client.responses["pool.dataset.create"] = {}
-    await _invoke(mcp, "create_dataset",
-                  {"input": {"pool": "tank", "name": "foo", "quota_bytes": 1024}})
+    await _invoke(
+        mcp, "create_dataset", {"input": {"pool": "tank", "name": "foo", "quota_bytes": 1024}}
+    )
     _, params = client.calls[-1]
     assert params == [{"name": "tank/foo", "quota": 1024}]
 
@@ -163,10 +163,10 @@ async def test_delete_dataset_is_job(mcp_and_client) -> None:
     async def fake_call_job(method, params=None, **_):
         client.calls.append(("JOB:" + method, params))
         return None
+
     client.call_job = fake_call_job  # type: ignore[attr-defined]
 
-    await _invoke(mcp, "delete_dataset",
-                  {"input": {"path": "tank/foo", "recursive": True}})
+    await _invoke(mcp, "delete_dataset", {"input": {"path": "tank/foo", "recursive": True}})
     method, params = client.calls[-1]
     assert method == "JOB:pool.dataset.delete"
     assert params == ["tank/foo", {"recursive": True}]
@@ -177,8 +177,7 @@ async def test_create_snapshot(mcp_and_client) -> None:
     mcp, client = mcp_and_client
     storage.register(mcp, allow_write=True)
     client.responses["pool.snapshot.create"] = {"id": "tank/foo@snap1"}
-    await _invoke(mcp, "create_snapshot",
-                  {"input": {"dataset": "tank/foo", "name": "snap1"}})
+    await _invoke(mcp, "create_snapshot", {"input": {"dataset": "tank/foo", "name": "snap1"}})
     _, params = client.calls[-1]
     assert params == [{"dataset": "tank/foo", "name": "snap1"}]
 
@@ -202,6 +201,7 @@ async def test_run_replication_is_job(mcp_and_client) -> None:
     async def fake_call_job(method, params=None, **_):
         client.calls.append(("JOB:" + method, params))
         return {"ok": True}
+
     client.call_job = fake_call_job  # type: ignore[attr-defined]
 
     await _invoke(mcp, "run_replication", {"input": {"id": 3}})

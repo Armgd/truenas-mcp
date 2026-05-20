@@ -22,9 +22,10 @@ async def test_call_job_returns_result_on_success(fake_nas) -> None:
 @pytest.mark.asyncio
 async def test_call_job_raises_on_failure(fake_nas) -> None:
     fake_nas.respond("svc.do", 7)
-    fake_nas.respond("core.job_wait",
-                     {"state": "FAILED", "error": "disk busy",
-                      "exc_info": {"type": "RuntimeError"}})
+    fake_nas.respond(
+        "core.job_wait",
+        {"state": "FAILED", "error": "disk busy", "exc_info": {"type": "RuntimeError"}},
+    )
     client = TrueNASClient(fake_nas.url, api_key="x", verify_tls=False)
     await client.connect()
     try:

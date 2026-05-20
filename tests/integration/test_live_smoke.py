@@ -14,8 +14,10 @@ INTEGRATION = os.environ.get("TRUENAS_INTEGRATION") == "1"
 @pytest.fixture
 async def live_client():
     if not INTEGRATION:
-        pytest.skip("set TRUENAS_INTEGRATION=1 and TRUENAS_URL/TRUENAS_API_KEY "
-                    "to run live integration tests")
+        pytest.skip(
+            "set TRUENAS_INTEGRATION=1 and TRUENAS_URL/TRUENAS_API_KEY "
+            "to run live integration tests"
+        )
     client = TrueNASClient(
         url=os.environ["TRUENAS_URL"],
         api_key=os.environ["TRUENAS_API_KEY"],

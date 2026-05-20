@@ -7,10 +7,10 @@ from typing import Any
 import structlog
 from fastmcp import FastMCP
 
+from . import resources as res
 from .client import TrueNASClient
 from .config import Settings
 from .domains import sharing, storage, system
-from . import resources as res
 
 log = structlog.get_logger(__name__)
 

@@ -25,9 +25,7 @@ async def test_concurrent_calls_route_by_id(fake_nas) -> None:
     client = TrueNASClient(fake_nas.url, api_key="x", verify_tls=False)
     await client.connect()
     try:
-        results = await asyncio.gather(
-            client.call("a"), client.call("b"), client.call("c")
-        )
+        results = await asyncio.gather(client.call("a"), client.call("b"), client.call("c"))
         assert results == ["ra", "rb", "rc"]
     finally:
         await client.close()
@@ -45,8 +43,7 @@ async def test_query_passes_filters_and_options(fake_nas) -> None:
     client = TrueNASClient(fake_nas.url, api_key="x", verify_tls=False)
     await client.connect()
     try:
-        await client.query("pool.query", filters=[["name", "=", "tank"]],
-                           options={"limit": 5})
+        await client.query("pool.query", filters=[["name", "=", "tank"]], options={"limit": 5})
     finally:
         await client.close()
     assert captured == [[[["name", "=", "tank"]], {"limit": 5}]]

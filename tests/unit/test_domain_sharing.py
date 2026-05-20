@@ -40,12 +40,15 @@ async def _invoke(mcp, name, args):
         return (await c.call_tool(name, args)).data
 
 
-@pytest.mark.parametrize("tool,method", [
-    ("list_nfs_shares",       "sharing.nfs.query"),
-    ("list_smb_shares",       "sharing.smb.query"),
-    ("list_iscsi_targets",    "iscsi.target.query"),
-    ("list_nvmet_subsystems", "nvmet.subsys.query"),
-])
+@pytest.mark.parametrize(
+    "tool,method",
+    [
+        ("list_nfs_shares", "sharing.nfs.query"),
+        ("list_smb_shares", "sharing.smb.query"),
+        ("list_iscsi_targets", "iscsi.target.query"),
+        ("list_nvmet_subsystems", "nvmet.subsys.query"),
+    ],
+)
 @pytest.mark.asyncio
 async def test_listing_tool_calls_correct_method(mcp_and_client, tool, method) -> None:
     mcp, client = mcp_and_client
@@ -71,13 +74,16 @@ async def test_create_nfs_share(mcp_and_client) -> None:
     mcp, client = mcp_and_client
     sharing.register(mcp, allow_write=True)
     client.responses["sharing.nfs.create"] = {"id": 1}
-    await _invoke(mcp, "create_nfs_share",
-                  {"input": {"path": "/mnt/tank/foo", "comment": "exports",
-                             "hosts": ["10.0.0.0/24"]}})
+    await _invoke(
+        mcp,
+        "create_nfs_share",
+        {"input": {"path": "/mnt/tank/foo", "comment": "exports", "hosts": ["10.0.0.0/24"]}},
+    )
     method, params = client.calls[-1]
     assert method == "sharing.nfs.create"
-    assert params == [{"path": "/mnt/tank/foo", "comment": "exports",
-                       "hosts": ["10.0.0.0/24"], "enabled": True}]
+    assert params == [
+        {"path": "/mnt/tank/foo", "comment": "exports", "hosts": ["10.0.0.0/24"], "enabled": True}
+    ]
 
 
 @pytest.mark.asyncio
@@ -94,8 +100,7 @@ async def test_create_smb_share(mcp_and_client) -> None:
     mcp, client = mcp_and_client
     sharing.register(mcp, allow_write=True)
     client.responses["sharing.smb.create"] = {"id": 1}
-    await _invoke(mcp, "create_smb_share",
-                  {"input": {"path": "/mnt/tank/foo", "name": "foo"}})
+    await _invoke(mcp, "create_smb_share", {"input": {"path": "/mnt/tank/foo", "name": "foo"}})
     _, params = client.calls[-1]
     assert params == [{"path": "/mnt/tank/foo", "name": "foo", "enabled": True}]
 

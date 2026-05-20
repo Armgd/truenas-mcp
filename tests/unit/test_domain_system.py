@@ -74,10 +74,17 @@ async def test_list_services_passes_filters_and_options(mcp_and_client) -> None:
     mcp, client = mcp_and_client
     system.register(mcp, allow_write=False)
     client.responses["service.query"] = [{"service": "ssh", "state": "RUNNING"}]
-    out = await _invoke(mcp, client, "list_services", {"input": {
-        "filters": [{"field": "service", "op": "=", "value": "ssh"}],
-        "options": {"limit": 10},
-    }})
+    out = await _invoke(
+        mcp,
+        client,
+        "list_services",
+        {
+            "input": {
+                "filters": [{"field": "service", "op": "=", "value": "ssh"}],
+                "options": {"limit": 10},
+            }
+        },
+    )
     assert out == [{"service": "ssh", "state": "RUNNING"}]
     method, params = client.calls[-1]
     assert method == "service.query"
@@ -117,11 +124,14 @@ async def test_service_controls_hidden_when_allow_write_false(mcp_and_client) ->
         assert n not in names
 
 
-@pytest.mark.parametrize("tool,method", [
-    ("start_service", "service.start"),
-    ("stop_service", "service.stop"),
-    ("restart_service", "service.restart"),
-])
+@pytest.mark.parametrize(
+    "tool,method",
+    [
+        ("start_service", "service.start"),
+        ("stop_service", "service.stop"),
+        ("restart_service", "service.restart"),
+    ],
+)
 @pytest.mark.asyncio
 async def test_service_control_runs_as_job(mcp_and_client, tool, method) -> None:
     mcp, client = mcp_and_client
@@ -130,6 +140,7 @@ async def test_service_control_runs_as_job(mcp_and_client, tool, method) -> None
     async def fake_call_job(m, p=None, **_):
         client.calls.append(("JOB:" + m, p))
         return True
+
     client.call_job = fake_call_job  # type: ignore[attr-defined]
 
     async with Client(mcp) as c:

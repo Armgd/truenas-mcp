@@ -34,6 +34,7 @@ async def test_call_tool_passes_through_success() -> None:
 async def test_call_tool_maps_auth_error() -> None:
     def raise_auth(_m, _p):
         raise AuthError("denied", code=-32001)
+
     client = FakeClient(raise_auth)
     with pytest.raises(ToolError) as exc:
         await call_tool(FakeCtx(client), "x", [])
@@ -44,6 +45,7 @@ async def test_call_tool_maps_auth_error() -> None:
 async def test_call_tool_maps_generic_truenaserror() -> None:
     def raise_g(_m, _p):
         raise TrueNASError("kaboom")
+
     client = FakeClient(raise_g)
     with pytest.raises(ToolError):
         await call_tool(FakeCtx(client), "x", [])

@@ -42,37 +42,30 @@ def _register_read(mcp: FastMCP) -> None:
 
     async def _q(ctx: Context, method: str, input: QueryInput) -> list[dict[str, Any]]:
         result: list[dict[str, Any]] = await query_tool(
-            ctx, method,
+            ctx,
+            method,
             [f.to_truenas() for f in input.filters],
             input.options.to_truenas(),
         )
         return result
 
     @mcp.tool
-    async def list_nfs_shares(
-        input: QueryInput, ctx: Context
-    ) -> list[dict[str, Any]]:
+    async def list_nfs_shares(input: QueryInput, ctx: Context) -> list[dict[str, Any]]:
         """List NFS shares."""
         return await _q(ctx, "sharing.nfs.query", input)
 
     @mcp.tool
-    async def list_smb_shares(
-        input: QueryInput, ctx: Context
-    ) -> list[dict[str, Any]]:
+    async def list_smb_shares(input: QueryInput, ctx: Context) -> list[dict[str, Any]]:
         """List SMB shares."""
         return await _q(ctx, "sharing.smb.query", input)
 
     @mcp.tool
-    async def list_iscsi_targets(
-        input: QueryInput, ctx: Context
-    ) -> list[dict[str, Any]]:
+    async def list_iscsi_targets(input: QueryInput, ctx: Context) -> list[dict[str, Any]]:
         """List iSCSI targets."""
         return await _q(ctx, "iscsi.target.query", input)
 
     @mcp.tool
-    async def list_nvmet_subsystems(
-        input: QueryInput, ctx: Context
-    ) -> list[dict[str, Any]]:
+    async def list_nvmet_subsystems(input: QueryInput, ctx: Context) -> list[dict[str, Any]]:
         """List NVMe-oF subsystems."""
         return await _q(ctx, "nvmet.subsys.query", input)
 
@@ -83,9 +76,7 @@ def _register_write(mcp: FastMCP) -> None:
         return {k: v for k, v in d.items() if v not in (None, [], "")}
 
     @mcp.tool
-    async def create_nfs_share(
-        input: CreateNfsShareInput, ctx: Context
-    ) -> dict[str, Any]:
+    async def create_nfs_share(input: CreateNfsShareInput, ctx: Context) -> dict[str, Any]:
         """Create an NFS share."""
         result: dict[str, Any] = await call_tool(
             ctx, "sharing.nfs.create", [_strip(input.model_dump())]
@@ -98,9 +89,7 @@ def _register_write(mcp: FastMCP) -> None:
         return await call_tool(ctx, "sharing.nfs.delete", [input.id])
 
     @mcp.tool
-    async def create_smb_share(
-        input: CreateSmbShareInput, ctx: Context
-    ) -> dict[str, Any]:
+    async def create_smb_share(input: CreateSmbShareInput, ctx: Context) -> dict[str, Any]:
         """Create an SMB share."""
         result: dict[str, Any] = await call_tool(
             ctx, "sharing.smb.create", [_strip(input.model_dump())]
