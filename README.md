@@ -22,7 +22,7 @@ Required env vars:
 
 | Var | Example |
 |-----|---------|
-| `TRUENAS_URL` | `wss://nas.example.com/websocket` |
+| `TRUENAS_URL` | `wss://nas.example.com/api/current` |
 | `TRUENAS_API_KEY` | `1-XXXXXXXXXXXXXX...` |
 | `TRUENAS_USERNAME` | `root` (default) |
 | `TRUENAS_ALLOW_WRITE` | `1` to expose mutating tools |
@@ -45,7 +45,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
       "command": "uv",
       "args": ["--directory", "/absolute/path/to/truenas-mcp", "run", "truenas-mcp"],
       "env": {
-        "TRUENAS_URL": "wss://nas.example.com/websocket",
+        "TRUENAS_URL": "wss://nas.example.com/api/current",
         "TRUENAS_API_KEY": "1-..."
       }
     }
@@ -65,7 +65,7 @@ Add to your project's `.mcp.json` (or run `claude mcp add`):
       "command": "uv",
       "args": ["run", "truenas-mcp"],
       "env": {
-        "TRUENAS_URL": "wss://nas.example.com/websocket",
+        "TRUENAS_URL": "wss://nas.example.com/api/current",
         "TRUENAS_API_KEY": "1-..."
       }
     }
@@ -93,7 +93,7 @@ services:
       - ./:/app
     command: ["uv", "run", "truenas-mcp-http"]
     environment:
-      TRUENAS_URL: wss://nas.example.com/websocket
+      TRUENAS_URL: wss://nas.example.com/api/current
       TRUENAS_API_KEY: ${TRUENAS_API_KEY}
       TRUENAS_MCP_HOST: 0.0.0.0
       TRUENAS_MCP_PORT: "8000"

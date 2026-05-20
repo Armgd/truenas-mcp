@@ -60,7 +60,7 @@ truenas-v25.10.2-docs/ # vendored TrueNAS API reference (read-only)
 
 | Var | Required | Default | Purpose |
 |-----|----------|---------|---------|
-| `TRUENAS_URL` | yes | — | e.g. `wss://nas.example.com/websocket` |
+| `TRUENAS_URL` | yes | — | e.g. `wss://nas.example.com/api/current` (25.10 JSON-RPC endpoint — **not** `/websocket`, which routes to the legacy DDP protocol) |
 | `TRUENAS_API_KEY` | yes | — | TrueNAS API key (created via UI or `api_key.create`) |
 | `TRUENAS_USERNAME` | no | `root` | Account used for `auth.login_with_api_key` |
 | `TRUENAS_ALLOW_WRITE` | no | `0` | Set to `1` to register mutating tools |
