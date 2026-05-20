@@ -3,9 +3,33 @@ from __future__ import annotations
 from typing import Any
 
 from fastmcp import Context, FastMCP
+from pydantic import BaseModel, ConfigDict, Field
 
 from .._inputs import QueryInput
-from .._tool import query_tool
+from .._tool import call_tool, query_tool
+
+
+class CreateNfsShareInput(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    path: str
+    comment: str | None = None
+    hosts: list[str] = Field(default_factory=list)
+    networks: list[str] = Field(default_factory=list)
+    enabled: bool = True
+
+
+class DeleteShareInput(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    id: int
+
+
+class CreateSmbShareInput(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    path: str
+    name: str
+    comment: str | None = None
+    enabled: bool = True
+    purpose: str | None = None
 
 
 def register(mcp: FastMCP, *, allow_write: bool) -> None:
@@ -54,4 +78,36 @@ def _register_read(mcp: FastMCP) -> None:
 
 
 def _register_write(mcp: FastMCP) -> None:
-    pass
+
+    def _strip(d: dict[str, Any]) -> dict[str, Any]:
+        return {k: v for k, v in d.items() if v not in (None, [], "")}
+
+    @mcp.tool
+    async def create_nfs_share(
+        input: CreateNfsShareInput, ctx: Context
+    ) -> dict[str, Any]:
+        """Create an NFS share."""
+        result: dict[str, Any] = await call_tool(
+            ctx, "sharing.nfs.create", [_strip(input.model_dump())]
+        )
+        return result
+
+    @mcp.tool
+    async def delete_nfs_share(input: DeleteShareInput, ctx: Context) -> Any:
+        """Delete an NFS share by id."""
+        return await call_tool(ctx, "sharing.nfs.delete", [input.id])
+
+    @mcp.tool
+    async def create_smb_share(
+        input: CreateSmbShareInput, ctx: Context
+    ) -> dict[str, Any]:
+        """Create an SMB share."""
+        result: dict[str, Any] = await call_tool(
+            ctx, "sharing.smb.create", [_strip(input.model_dump())]
+        )
+        return result
+
+    @mcp.tool
+    async def delete_smb_share(input: DeleteShareInput, ctx: Context) -> Any:
+        """Delete an SMB share by id."""
+        return await call_tool(ctx, "sharing.smb.delete", [input.id])

@@ -54,3 +54,56 @@ async def test_listing_tool_calls_correct_method(mcp_and_client, tool, method) -
     out = await _invoke(mcp, tool, {"input": {}})
     assert out == []
     assert client.calls[-1][0] == method
+
+
+@pytest.mark.asyncio
+async def test_share_writes_hidden_when_allow_write_false(mcp_and_client) -> None:
+    mcp, _ = mcp_and_client
+    sharing.register(mcp, allow_write=False)
+    async with Client(mcp) as c:
+        names = {t.name for t in await c.list_tools()}
+    assert "create_nfs_share" not in names
+    assert "delete_smb_share" not in names
+
+
+@pytest.mark.asyncio
+async def test_create_nfs_share(mcp_and_client) -> None:
+    mcp, client = mcp_and_client
+    sharing.register(mcp, allow_write=True)
+    client.responses["sharing.nfs.create"] = {"id": 1}
+    await _invoke(mcp, "create_nfs_share",
+                  {"input": {"path": "/mnt/tank/foo", "comment": "exports",
+                             "hosts": ["10.0.0.0/24"]}})
+    method, params = client.calls[-1]
+    assert method == "sharing.nfs.create"
+    assert params == [{"path": "/mnt/tank/foo", "comment": "exports",
+                       "hosts": ["10.0.0.0/24"], "enabled": True}]
+
+
+@pytest.mark.asyncio
+async def test_delete_nfs_share(mcp_and_client) -> None:
+    mcp, client = mcp_and_client
+    sharing.register(mcp, allow_write=True)
+    client.responses["sharing.nfs.delete"] = True
+    await _invoke(mcp, "delete_nfs_share", {"input": {"id": 1}})
+    assert client.calls[-1] == ("sharing.nfs.delete", [1])
+
+
+@pytest.mark.asyncio
+async def test_create_smb_share(mcp_and_client) -> None:
+    mcp, client = mcp_and_client
+    sharing.register(mcp, allow_write=True)
+    client.responses["sharing.smb.create"] = {"id": 1}
+    await _invoke(mcp, "create_smb_share",
+                  {"input": {"path": "/mnt/tank/foo", "name": "foo"}})
+    _, params = client.calls[-1]
+    assert params == [{"path": "/mnt/tank/foo", "name": "foo", "enabled": True}]
+
+
+@pytest.mark.asyncio
+async def test_delete_smb_share(mcp_and_client) -> None:
+    mcp, client = mcp_and_client
+    sharing.register(mcp, allow_write=True)
+    client.responses["sharing.smb.delete"] = True
+    await _invoke(mcp, "delete_smb_share", {"input": {"id": 5}})
+    assert client.calls[-1] == ("sharing.smb.delete", [5])
