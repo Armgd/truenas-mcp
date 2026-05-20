@@ -97,24 +97,66 @@ class TrueNASClient:
         except Exception as exc:
             log.exception("reader_error", exc=str(exc))
 
+    async def _reconnect(self) -> None:
+        if self._reader_task:
+            self._reader_task.cancel()
+            try:
+                await self._reader_task
+            except Exception:
+                pass
+            self._reader_task = None
+        self._ws = None
+        delay = 1.0
+        last: Exception | None = None
+        for _ in range(5):
+            try:
+                ssl_ctx: ssl.SSLContext | bool | None = None
+                if self.url.startswith("wss://"):
+                    ssl_ctx = ssl.create_default_context()
+                    if not self.verify_tls:
+                        ssl_ctx.check_hostname = False
+                        ssl_ctx.verify_mode = ssl.CERT_NONE
+                self._ws = await connect(self.url, ssl=ssl_ctx)
+                self._reader_task = asyncio.create_task(self._reader())
+                await self.call("auth.login_with_api_key",
+                                [self.username, self._api_key],
+                                _allow_retry=False)
+                return
+            except Exception as exc:
+                last = exc
+                await asyncio.sleep(delay)
+                delay = min(delay * 2, 30.0)
+        raise TransportError(f"reconnect failed: {last}") from last
+
     async def call(
         self,
         method: str,
         params: list[Any] | dict[str, Any] | None = None,
         *,
         timeout: float = 30.0,
+        _allow_retry: bool = True,
     ) -> Any:
-        if self._ws is None:
-            raise TransportError("not connected")
+        if self._ws is None or self._ws.state.name != "OPEN":
+            if not _allow_retry or self._closing:
+                raise TransportError("not connected")
+            await self._reconnect()
         rid = next(self._id_seq)
         fut: asyncio.Future[Any] = asyncio.get_event_loop().create_future()
         self._pending[rid] = fut
         payload: dict[str, Any] = {"jsonrpc": "2.0", "id": rid, "method": method}
         if params is not None:
             payload["params"] = params
-        await self._ws.send(json.dumps(payload))
         try:
+            assert self._ws is not None
+            await self._ws.send(json.dumps(payload))
             return await asyncio.wait_for(fut, timeout=timeout)
+        except (websockets.ConnectionClosed, TransportError) as exc:
+            self._pending.pop(rid, None)
+            if not _allow_retry or self._closing:
+                raise TransportError(f"call failed: {exc}") from exc
+            await self._reconnect()
+            return await self.call(method, params, timeout=timeout,
+                                   _allow_retry=False)
         except asyncio.TimeoutError as exc:
             self._pending.pop(rid, None)
             raise TransportError(f"timeout calling {method}") from exc
