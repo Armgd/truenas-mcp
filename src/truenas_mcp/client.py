@@ -10,7 +10,7 @@ import structlog
 import websockets
 from websockets.asyncio.client import ClientConnection, connect
 
-from .errors import TransportError, from_jsonrpc_error
+from .errors import JobError, TransportError, from_jsonrpc_error
 
 log = structlog.get_logger(__name__)
 
@@ -126,7 +126,19 @@ class TrueNASClient:
         *,
         job_timeout: float = 300.0,
     ) -> Any:
-        raise NotImplementedError
+        first = await self.call(method, params)
+        if not isinstance(first, int):
+            return first
+        result = await self.call(
+            "core.job_wait", [first, job_timeout],
+            timeout=job_timeout + 10,
+        )
+        state = result.get("state") if isinstance(result, dict) else None
+        if state != "SUCCESS":
+            err = (result or {}).get("error") or (result or {}).get("exc_info") or result
+            raise JobError(f"job {method} ended in state {state}: {err}",
+                           data=result)
+        return result.get("result")
 
     async def query(
         self,
