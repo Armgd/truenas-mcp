@@ -1,6 +1,0 @@
-iscsi.targetextent
-------------------
-
-.. toctree::
-
-   api_events_iscsi.targetextent.query

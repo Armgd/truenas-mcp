@@ -1,6 +1,0 @@
-interface
----------
-
-.. toctree::
-
-   api_events_interface.query

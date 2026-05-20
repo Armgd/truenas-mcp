@@ -12,3 +12,8 @@ build/
 .DS_Store
 .env
 .env.local
+
+# Vendored TrueNAS API reference (download separately)
+truenas-v*-docs/
+truenas-v*-docs.zip
+uv.lock
