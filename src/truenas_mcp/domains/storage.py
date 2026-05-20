@@ -7,7 +7,7 @@ from fastmcp.exceptions import ToolError
 from pydantic import BaseModel, ConfigDict, Field
 
 from .._inputs import QueryInput
-from .._tool import call_tool, query_tool
+from .._tool import call_job_tool, call_tool, query_tool
 
 
 class GetPoolInput(BaseModel):
@@ -28,6 +28,39 @@ class ListDatasetsInput(QueryInput):
 class ListSnapshotsInput(QueryInput):
     dataset: str | None = Field(default=None,
                                 description="Optional dataset path to scope.")
+
+
+class CreateDatasetInput(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    pool: str
+    name: str = Field(description="Dataset name under the pool, e.g. 'foo' "
+                                   "or 'foo/bar'.")
+    quota_bytes: int | None = Field(default=None, ge=0)
+    refquota_bytes: int | None = Field(default=None, ge=0)
+
+
+class DeleteDatasetInput(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    path: str
+    recursive: bool = False
+    force: bool = False
+
+
+class CreateSnapshotInput(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    dataset: str
+    name: str
+    recursive: bool = False
+
+
+class DeleteSnapshotInput(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    id: str = Field(description="Full snapshot id, e.g. 'tank/foo@snap1'.")
+
+
+class RunReplicationInput(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    id: int = Field(description="Replication task id.")
 
 
 def register(mcp: FastMCP, *, allow_write: bool) -> None:
@@ -127,4 +160,54 @@ def _register_read(mcp: FastMCP) -> None:
 
 
 def _register_write(mcp: FastMCP) -> None:
-    pass
+
+    @mcp.tool
+    async def create_dataset(
+        input: CreateDatasetInput, ctx: Context
+    ) -> dict[str, Any]:
+        """Create a dataset. Destructive: does not check for existing data."""
+        payload: dict[str, Any] = {"name": f"{input.pool}/{input.name}"}
+        if input.quota_bytes is not None:
+            payload["quota"] = input.quota_bytes
+        if input.refquota_bytes is not None:
+            payload["refquota"] = input.refquota_bytes
+        result: dict[str, Any] = await call_tool(
+            ctx, "pool.dataset.create", [payload]
+        )
+        return result
+
+    @mcp.tool
+    async def delete_dataset(input: DeleteDatasetInput, ctx: Context) -> Any:
+        """Delete a dataset. Destructive. Runs as a TrueNAS job."""
+        opts: dict[str, Any] = {}
+        if input.recursive:
+            opts["recursive"] = True
+        if input.force:
+            opts["force"] = True
+        params: list[Any] = [input.path]
+        if opts:
+            params.append(opts)
+        return await call_job_tool(ctx, "pool.dataset.delete", params)
+
+    @mcp.tool
+    async def create_snapshot(
+        input: CreateSnapshotInput, ctx: Context
+    ) -> dict[str, Any]:
+        """Create a ZFS snapshot."""
+        payload: dict[str, Any] = {"dataset": input.dataset, "name": input.name}
+        if input.recursive:
+            payload["recursive"] = True
+        result: dict[str, Any] = await call_tool(
+            ctx, "pool.snapshot.create", [payload]
+        )
+        return result
+
+    @mcp.tool
+    async def delete_snapshot(input: DeleteSnapshotInput, ctx: Context) -> Any:
+        """Delete a ZFS snapshot by id (e.g. 'tank/foo@snap1')."""
+        return await call_tool(ctx, "pool.snapshot.delete", [input.id])
+
+    @mcp.tool
+    async def run_replication(input: RunReplicationInput, ctx: Context) -> Any:
+        """Run a replication task by id. Runs as a TrueNAS job."""
+        return await call_job_tool(ctx, "replication.run", [input.id])

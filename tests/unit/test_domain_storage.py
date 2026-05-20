@@ -119,3 +119,92 @@ async def test_list_disks(mcp_and_client) -> None:
     client.responses["disk.query"] = []
     await _invoke(mcp, "list_disks", {"input": {}})
     assert client.calls[-1][0] == "disk.query"
+
+
+@pytest.mark.asyncio
+async def test_write_tools_absent_when_allow_write_false(mcp_and_client) -> None:
+    mcp, _ = mcp_and_client
+    storage.register(mcp, allow_write=False)
+    async with Client(mcp) as c:
+        names = {t.name for t in await c.list_tools()}
+    assert "create_dataset" not in names
+    assert "delete_dataset" not in names
+
+
+@pytest.mark.asyncio
+async def test_create_dataset_sync(mcp_and_client) -> None:
+    mcp, client = mcp_and_client
+    storage.register(mcp, allow_write=True)
+    client.responses["pool.dataset.create"] = {"id": "tank/foo"}
+    out = await _invoke(mcp, "create_dataset",
+                        {"input": {"pool": "tank", "name": "foo"}})
+    assert out == {"id": "tank/foo"}
+    method, params = client.calls[-1]
+    assert method == "pool.dataset.create"
+    assert params == [{"name": "tank/foo"}]
+
+
+@pytest.mark.asyncio
+async def test_create_dataset_passes_quota(mcp_and_client) -> None:
+    mcp, client = mcp_and_client
+    storage.register(mcp, allow_write=True)
+    client.responses["pool.dataset.create"] = {}
+    await _invoke(mcp, "create_dataset",
+                  {"input": {"pool": "tank", "name": "foo", "quota_bytes": 1024}})
+    _, params = client.calls[-1]
+    assert params == [{"name": "tank/foo", "quota": 1024}]
+
+
+@pytest.mark.asyncio
+async def test_delete_dataset_is_job(mcp_and_client) -> None:
+    mcp, client = mcp_and_client
+    storage.register(mcp, allow_write=True)
+
+    async def fake_call_job(method, params=None, **_):
+        client.calls.append(("JOB:" + method, params))
+        return None
+    client.call_job = fake_call_job  # type: ignore[attr-defined]
+
+    await _invoke(mcp, "delete_dataset",
+                  {"input": {"path": "tank/foo", "recursive": True}})
+    method, params = client.calls[-1]
+    assert method == "JOB:pool.dataset.delete"
+    assert params == ["tank/foo", {"recursive": True}]
+
+
+@pytest.mark.asyncio
+async def test_create_snapshot(mcp_and_client) -> None:
+    mcp, client = mcp_and_client
+    storage.register(mcp, allow_write=True)
+    client.responses["pool.snapshot.create"] = {"id": "tank/foo@snap1"}
+    await _invoke(mcp, "create_snapshot",
+                  {"input": {"dataset": "tank/foo", "name": "snap1"}})
+    _, params = client.calls[-1]
+    assert params == [{"dataset": "tank/foo", "name": "snap1"}]
+
+
+@pytest.mark.asyncio
+async def test_delete_snapshot(mcp_and_client) -> None:
+    mcp, client = mcp_and_client
+    storage.register(mcp, allow_write=True)
+    client.responses["pool.snapshot.delete"] = True
+    await _invoke(mcp, "delete_snapshot", {"input": {"id": "tank/foo@snap1"}})
+    method, params = client.calls[-1]
+    assert method == "pool.snapshot.delete"
+    assert params == ["tank/foo@snap1"]
+
+
+@pytest.mark.asyncio
+async def test_run_replication_is_job(mcp_and_client) -> None:
+    mcp, client = mcp_and_client
+    storage.register(mcp, allow_write=True)
+
+    async def fake_call_job(method, params=None, **_):
+        client.calls.append(("JOB:" + method, params))
+        return {"ok": True}
+    client.call_job = fake_call_job  # type: ignore[attr-defined]
+
+    await _invoke(mcp, "run_replication", {"input": {"id": 3}})
+    method, params = client.calls[-1]
+    assert method == "JOB:replication.run"
+    assert params == [3]
