@@ -1,0 +1,63 @@
+[project]
+name = "truenas-mcp"
+version = "0.1.0"
+description = "MCP server for managing TrueNAS SCALE 25.10.x"
+readme = "README.md"
+requires-python = ">=3.13"
+authors = [{ name = "Nicolas Gras" }]
+license = { text = "MIT" }
+dependencies = [
+    "fastmcp>=3.2.0,<4.0.0",
+    "websockets>=14.0",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "structlog>=24.4",
+]
+
+[project.scripts]
+truenas-mcp = "truenas_mcp.server:run_stdio"
+truenas-mcp-http = "truenas_mcp.server:run_http"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "ruff>=0.7",
+    "mypy>=1.13",
+    "types-pyyaml",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/truenas_mcp"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "S", "RUF"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+markers = [
+    "unit: fast, no IO",
+    "integration: requires a real TrueNAS (TRUENAS_INTEGRATION=1)",
+]
+addopts = "-ra --strict-markers"
